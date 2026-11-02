@@ -1,4 +1,4 @@
-;;; indent-advices.el --- Core replacement of indentation commands for Emacs  -*- lexical-binding:t -*-
+;;; indent-advices.el --- Core replacement of indentation commands of indent.el  -*- lexical-binding:t -*-
 
 ;; Copyright (C) 2026 github - Anoncheg1
 
@@ -226,23 +226,23 @@ Info for Characters classes at \"(elisp) Syntax Table Internals\".
 ARG ignored."
   (ignore arg)
   (when (and (not (bobp))
-             (eq tab-always-indent 'complete)
-             (let ((cur-syn (syntax-class (syntax-after (point)))) ; at cur position
-                   (prev-syn (syntax-class (syntax-after (1- (point))))) ; before cur pos: may be nil, 12 at begining
-                   (bmt-old (buffer-modified-tick)))
-               (when (and
-                      ;; Prev is word or symbol constituent
-                      prev-syn (memq prev-syn '(2 3))
-                      ;; current character is ;; or end of buffer or not word.
-                      (or (null cur-syn) (not (memq cur-syn '(2 3)))))
-                 ;; call
-                 (or (expand-abbrev) ; return t if was found
-                     (completion-at-point) ; return t if was found
-                     (condition-case err ; dabbrev-expand without errors
-                         (progn (dabbrev-expand arg)
-                                (message "dabbrev-expand succeeded")
-                                t)
-                       (user-error (message "%s" (error-message-string err)) nil))))))))
+             (eq tab-always-indent 'complete))
+    (let ((cur-syn (syntax-class (syntax-after (point)))) ; at cur position
+          (prev-syn (syntax-class (syntax-after (1- (point)))))) ; before cur pos: may be nil, 12 at begining
+          ;; (bmt-old (buffer-modified-tick)))
+      (when (and
+             ;; Prev is word or symbol constituent
+             prev-syn (memq prev-syn '(2 3))
+             ;; current character is ;; or end of buffer or not word.
+             (or (null cur-syn) (not (memq cur-syn '(2 3)))))
+        ;; call
+        (or (expand-abbrev) ; return t if was found
+            (completion-at-point) ; return t if was found
+            (condition-case err ; dabbrev-expand without errors
+                (progn (dabbrev-expand arg)
+                       (message "dabbrev-expand succeeded")
+                       t)
+              (user-error (message "%s" (error-message-string err)) nil)))))))
                        ;; (error (message "dabbrev-expand failed: %s" (error-message-string err)) nil))))))))
 
 
@@ -300,7 +300,7 @@ And indent rigidly others."
   (when (looking-back "^\\s-*" (line-beginning-position))
     (indent-relative)))
 
-(defun my-indent-region-no-fill-prefix (orig &rest args)
+(defun indent-advices--region-no-fill-prefix (orig &rest args)
   "Call ORIG with ARGS while `fill-prefix' is bound to nil."
   (let ((fill-prefix nil))
     (apply orig args)))
@@ -316,7 +316,7 @@ And indent rigidly others."
 (advice-add 'indent-for-tab-command :override #'indent-for-tab-command--replace)
 
 ;; Dont use fill-repfix for indent-region
-(advice-add 'indent-region :around #'my-indent-region-no-fill-prefix)
+(advice-add 'indent-region :around #'indent-advices--region-no-fill-prefix)
 
 (provide 'indent-advices)
 ;;; indent-advices.el ends here
