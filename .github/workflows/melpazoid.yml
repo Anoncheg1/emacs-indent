@@ -52,10 +52,11 @@ jobs:
         env:
           LOCAL_REPO: ${{ github.workspace }}
           # RECIPE is your recipe as written for MELPA:
-          RECIPE: (indent :fetcher github :repo "Anoncheg1/emacs-indent")
+          RECIPE: (indent-advices :fetcher github :repo "Anoncheg1/emacs-indent")
           # set this to false (or remove it) if the package isn't on MELPA:
           EXIST_OK: false
         run: |
+          rm indent-old.el
           echo $GITHUB_REF
           make -C ~/melpazoid 2>&1 | tee output.log
           MAKE_EXIT=$?
