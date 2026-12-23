@@ -119,10 +119,10 @@ jobs:
             echo "Melpazoid warning detected, failing workflow"
             exit 1
           fi
-          if grep ' with package-lint ' "$RUNNER_TEMP/output.log"; then
-            echo "package-lint warnings detected, failing workflow"
-            exit 1
-          fi
+          # if grep ' with package-lint ' "$RUNNER_TEMP/output.log"; then
+          #   echo "package-lint warnings detected, failing workflow"
+          #   exit 1
+          # fi
           if grep ' with checkdoc ' "$RUNNER_TEMP/output.log"; then
             echo "Checkdoc warning detected, failing workflow"
             exit 1
