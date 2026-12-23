@@ -111,6 +111,10 @@ jobs:
             echo "Error detected, failing workflow"
             exit 1
           fi
+          if grep ': error: ' "$RUNNER_TEMP/output.log" | grep -v -F "doesn't start with package's prefix" | grep -q ': error: '; then
+            echo "Error detected, failing workflow"
+            exit 1
+          fi
           if grep -E ' with .?melpazoid' "$RUNNER_TEMP/output.log"; then
             echo "Melpazoid warning detected, failing workflow"
             exit 1

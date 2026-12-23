@@ -3,7 +3,7 @@
 ;; Copyright (C) 2026 github - Anoncheg1
 
 ;; Author: <github.com/Anoncheg1,codeberg.org/Anoncheg>
-;; Keywords: org
+;; Keywords: common
 ;; URL: https://codeberg.org/Anoncheg/emacs-indent
 ;; Version: 0.1
 ;; Created: 24 oct 2024
