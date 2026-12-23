@@ -10,9 +10,10 @@ indent.el - old replace
 ```elisp
 (add-to-list 'load-path "/path/to/folder/emacs-indent")
 (require 'indent-advices)
+(indent-advices-activate)
 ```
 
-For Python mode:
+For Python mode -- fix for region indentation:
 ```elisp
 (defun my/python-set-indent-region-function ()
   (setq-local indent-region-function

@@ -35,6 +35,7 @@
 ;;
 ;; (add-to-list 'load-path "/path/to/folder/emacs-indent")
 ;; (require 'indent-advices)
+;; (indent-advices-activate)
 
 ;; Redundant:
 (require 'abbrev)
@@ -44,7 +45,7 @@
 
 ;;; Code:
 
-(defcustom indent-for-tab-functions
+(defcustom indent-for-tab-steps-functions
   '(indent-for-tab-step-1-region-to-column
     indent-for-tab-step-2-region-fill-prefix
     indent-for-tab-step-3-region-indent-lines
@@ -267,14 +268,14 @@ If `transient-mark-mode' is turned on and the region is active,
 this function instead calls `indent-region-column'.  In this case, any
 prefix argument is ignored.
 
-To control exact sequence `indent-for-tab-steps' variable used.
+To control exact sequence `indent-for-tab-steps-functions' variable used.
 
-Return the first element in `indent-for-tab-steps' that returns non-nil."
+Return the first element in `indent-for-tab-steps-functions' that returns non-nil."
   (interactive "P")
   (seq-find (lambda (step) ; check with `when`
                 (message (symbol-name step)) ; debug
                 (funcall step arg))
-            indent-for-tab-steps))
+            indent-for-tab-steps-functions))
 
 ;; ;; Alternative implementation, that lack of `message' and return only nil or t.
 ;; (defun indent-for-tab-command--replace (&optional arg)
@@ -315,17 +316,18 @@ And indent rigidly others."
     (apply orig args)))
 
 ;;  ---------------------------------------------------------------------------------
-(setq indent-line-function #'indent-relative-bol-only)
+(defun indent-advices-activate ()
+  (setq indent-line-function #'indent-relative-bol-only)
 
-(setq indent-line-ignored-functions '(indent-relative
-                                      indent-relative-maybe
-                                      indent-relative-first-indent-point
-                                      indent-relative-bol-only))
+  (setq indent-line-ignored-functions '(indent-relative
+                                        indent-relative-maybe
+                                        indent-relative-first-indent-point
+                                        indent-relative-bol-only))
 
-(advice-add 'indent-for-tab-command :override #'indent-for-tab-command--replace)
+  (advice-add 'indent-for-tab-command :override #'indent-for-tab-command--replace)
 
-;; Dont use fill-repfix for indent-region
-(advice-add 'indent-region :around #'indent-advices--region-no-fill-prefix)
+  ;; Dont use fill-repfix for indent-region
+  (advice-add 'indent-region :around #'indent-advices--region-no-fill-prefix))
 
 (provide 'indent-advices)
 ;;; indent-advices.el ends here
