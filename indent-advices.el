@@ -268,9 +268,11 @@ If `transient-mark-mode' is turned on and the region is active,
 this function instead calls `indent-region-column'.  In this case, any
 prefix argument is ignored.
 
-To control exact sequence `indent-for-tab-steps-functions' variable used.
+To control exact sequence `indent-for-tab-steps-functions' variable
+ used.
 
-Return the first element in `indent-for-tab-steps-functions' that returns non-nil."
+Return the first element in `indent-for-tab-steps-functions' that
+ returns non-nil."
   (interactive "P")
   (seq-find (lambda (step) ; check with `when`
                 (message (symbol-name step)) ; debug
@@ -317,6 +319,7 @@ And indent rigidly others."
 
 ;;  ---------------------------------------------------------------------------------
 (defun indent-advices-activate ()
+  "Apply fixed by advicing and change variables of original indent.el."
   (setq indent-line-function #'indent-relative-bol-only)
 
   (setq indent-line-ignored-functions '(indent-relative
