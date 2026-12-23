@@ -6,8 +6,11 @@
 name: melpazoid
 'on': [push, pull_request]
 
+env:
+  MAIN_FILE: "indent-advices.el"
+
 jobs:
-  build:
+  Tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -22,22 +25,10 @@ jobs:
           - 31.1
           # - release-snapshot
     steps:
-      - name: Get repo to access in conteiner
+      - name: Get repo to access in container
         uses: actions/checkout@v6
         with:
           fetch-depth: 1
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: 3.12
-
-      - name: Install melpazoid
-        run: |
-          python -m pip install --upgrade pip
-          # sudo apt-get install emacs-nox && emacs --version
-          git clone https://github.com/riscy/melpazoid.git ~/melpazoid
-          pip install ~/melpazoid
 
       - name: Install Emacs
         uses: purcell/setup-emacs@v8.0
@@ -45,41 +36,91 @@ jobs:
           version: ${{ matrix.emacs_version }}
 
       - name: Tests
-        run: |
-         emacs -Q --batch --no-site-file -l ert.el -l ./indent-advices.el -l ./indent-tests.el -f ert-run-tests-batch-and-exit || exit 1
+        run: bash tests.sh
 
-      - name: Run melpazoid tests
+
+  melpazoid-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Emacs
+        uses: purcell/setup-emacs@v8.0
+        with:
+          version: 31.1
+
+      - name: Install melpazoid Emacs dependencies
         env:
-          LOCAL_REPO: ${{ github.workspace }}
-          # RECIPE is your recipe as written for MELPA:
-          RECIPE: (indent-advices :fetcher github :repo "Anoncheg1/emacs-indent")
-          # set this to false (or remove it) if the package isn't on MELPA:
-          EXIST_OK: false
+          HOME: ${{ runner.temp }}/melpazoid-home
         run: |
-          rm indent-old.el
-          echo $GITHUB_REF
-          make -C ~/melpazoid 2>&1 | tee output.log
-          MAKE_EXIT=$?
-          [ $MAKE_EXIT -ne 0 ] && { echo "Make command failed, failing workflow"; exit 1; }
+          mkdir -p "$HOME"
+          emacs -Q --batch --eval "
+          (progn
+            (require 'package)
+            (setq package-archives
+                  '((\"gnu\" . \"https://elpa.gnu.org/packages/\")
+                    (\"melpa\" . \"https://melpa.org/packages/\")))
+            (package-initialize)
+            (package-refresh-contents)
+            (dolist (pkg '(package-lint pkg-info epl compat))
+              (unless (package-installed-p pkg)
+                (package-install pkg))))"
+
+      - name: Run melpazoid Emacs checks without Docker
+        env:
+          HOME: ${{ runner.temp }}/melpazoid-home
+          ELISP_PATH: ${{ runner.temp }}/melpazoid-home/pkg
+        run: |
+          set -euo pipefail
+          echo "Emacs version:"
+          emacs --version
+
+          git clone --depth 1 https://github.com/riscy/melpazoid.git \
+            "$RUNNER_TEMP/melpazoid"
+
+          mkdir -p "$ELISP_PATH"
+          cp ./*.el "$ELISP_PATH/"
+          cp "$RUNNER_TEMP/melpazoid/melpazoid/melpazoid.el" "$ELISP_PATH/"
+
+          echo "Elisp files copied for checks:"
+          find "$ELISP_PATH" -maxdepth 1 -type f -name '*.el' \
+            -printf '  %f\n' | sort
+
+          cd "$ELISP_PATH"
+          NO_COLOR=1 PACKAGE_MAIN=${MAIN_FILE} \
+            emacs -Q --batch \
+              -l "$RUNNER_TEMP/melpazoid/docker/.emacs" \
+              -l melpazoid.el \
+              2>&1 | tee "$RUNNER_TEMP/output.log"
 
           # Strip ANSI codes for clean analysis
-          sed -i 's/\x1b\[[0-9;]*m//g' output.log
+          sed -i 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/output.log"
 
-          if grep "Warning" output.log | grep -v check-declare |  grep -q . ; then
-            echo "Warnings detected, failing workflow" ; exit 1
-          fi
-          if grep ': error: ' output.log | grep -q . ; then
-            echo "Error detected, failing workflow" ; exit 1
+          if [[ -s "$RUNNER_TEMP/output.log" ]]; then
+            echo "Melpazoid output is shown above."
+          else
+            echo "Melpazoid emitted no findings or diagnostics; empty output is normal when checks pass."
           fi
 
-          if grep -E ' with .?melpazoid' output.log | grep -q . ; then
-            grep -E ' with .?melpazoid' output.log
-            echo "Melpazoid warning detected, failing workflow" ; exit 1
+          if grep "Warning" "$RUNNER_TEMP/output.log" | grep -v check-declare; then
+            echo "Warnings detected, failing workflow"
+            exit 1
           fi
-          if grep ' with package-lint ' output.log | grep -q . ; then
-            echo "package-lint Warnings detected, failing workflow" ; exit 1
+          if grep ': error: ' "$RUNNER_TEMP/output.log"; then
+            echo "Error detected, failing workflow"
+            exit 1
           fi
-          if grep ' with checkdoc ' output.log | grep -q . ; then
-            echo "Checkdoc warning detected, failing workflow" ; exit 1
+          if grep -E ' with .?melpazoid' "$RUNNER_TEMP/output.log"; then
+            echo "Melpazoid warning detected, failing workflow"
+            exit 1
           fi
-           echo "normal"
+          if grep ' with package-lint ' "$RUNNER_TEMP/output.log"; then
+            echo "package-lint warnings detected, failing workflow"
+            exit 1
+          fi
+          if grep ' with checkdoc ' "$RUNNER_TEMP/output.log"; then
+            echo "Checkdoc warning detected, failing workflow"
+            exit 1
+          fi
+          echo "Melpazoid checks passed"

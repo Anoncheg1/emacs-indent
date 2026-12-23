@@ -44,18 +44,18 @@
 
 ;;; Code:
 
-(defcustom indent-for-tab-steps
-  (list
-   #'indent-for-tab-step-1-region-to-column
-   #'indent-for-tab-step-2-region-fill-prefix
-   #'indent-for-tab-step-3-region-indent-lines
-   #'indent-for-tab-step-4-insert-tab
-   #'indent-for-tab-step-5-indent-line
-   #'indent-for-tab-step-6-remove-spaces-at-point
-   #'indent-for-tab-step-7-completion)
-  "List of steps to perform in the `indent-for-tab-command' function.
-Stops at the first function that returns non nil."
-  :type '(repeat function)
+(defcustom indent-for-tab-functions
+  '(indent-for-tab-step-1-region-to-column
+    indent-for-tab-step-2-region-fill-prefix
+    indent-for-tab-step-3-region-indent-lines
+    indent-for-tab-step-4-insert-tab
+    indent-for-tab-step-5-indent-line
+    indent-for-tab-step-6-remove-spaces-at-point
+    indent-for-tab-step-7-completion)
+  "Functions run in order by `indent-for-tab-command' function.
+Each function is called with interactive agument ARG and stops on the
+ first non-nil return value."
+  :type 'hook
   :group 'indent)
 
 
@@ -267,12 +267,21 @@ If `transient-mark-mode' is turned on and the region is active,
 this function instead calls `indent-region-column'.  In this case, any
 prefix argument is ignored.
 
-To control exact sequence `indent-for-tab-steps' variable used."
+To control exact sequence `indent-for-tab-steps' variable used.
+
+Return the first element in `indent-for-tab-steps' that returns non-nil."
   (interactive "P")
   (seq-find (lambda (step) ; check with `when`
                 (message (symbol-name step)) ; debug
                 (funcall step arg))
             indent-for-tab-steps))
+
+;; ;; Alternative implementation, that lack of `message' and return only nil or t.
+;; (defun indent-for-tab-command--replace (&optional arg)
+;;   "Run `indent-for-tab-functions' with ARG until one returns non-nil.
+;; Return t in success, nil otherwise."
+;;   (interactive "P")
+;;   (run-hook-with-args-until-success 'indent-for-tab-functions arg))
 
 
 (defun indent-region-like-first-line (start end)
